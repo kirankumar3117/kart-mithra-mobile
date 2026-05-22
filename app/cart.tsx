@@ -1,10 +1,12 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
   ArrowLeft,
   Clock,
+  FileText,
   MapPin,
   Minus,
   Plus,
+  RefreshCw,
   ShoppingBag,
   Trash2
 } from 'lucide-react-native';
@@ -28,13 +30,17 @@ const INITIAL_ITEMS = [
 
 export default function CartScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams();
+  const mode = params.mode as string;
+  const isPaperList = mode === 'paper_list';
+  
   const [items, setItems] = useState(INITIAL_ITEMS);
   const [instructions, setInstructions] = useState('');
 
   // CALCULATIONS
-  const itemTotal = items.reduce((sum, item) => sum + (item.price * item.qty), 0);
+  const itemTotal = isPaperList ? 0 : items.reduce((sum, item) => sum + (item.price * item.qty), 0);
   const platformFee = 5; // Standard small fee
-  const grandTotal = itemTotal + platformFee;
+  const grandTotal = isPaperList ? 'Pending' : (itemTotal + platformFee);
 
   // HANDLER: Update Qty
   const updateQty = (id: string, delta: number) => {
@@ -51,14 +57,26 @@ export default function CartScreen() {
       <SafeAreaView className="flex-1" edges={['top']}>
         
         {/* HEADER */}
-        <View className="px-4 py-3 bg-white border-b border-gray-100 flex-row items-center">
-          <TouchableOpacity onPress={() => router.back()} className="mr-3">
-            <ArrowLeft size={24} color="#374151" />
-          </TouchableOpacity>
-          <View>
-            <Text className="text-lg font-bold text-gray-900">Your Cart</Text>
-            <Text className="text-xs text-gray-500">{items.length} Items • from Sri Lakshmi Kirana</Text>
+        <View className="px-4 py-3 bg-white border-b border-gray-100 flex-row items-center justify-between">
+          <View className="flex-row items-center flex-1 pr-2">
+            <TouchableOpacity onPress={() => router.back()} className="mr-3">
+              <ArrowLeft size={24} color="#374151" />
+            </TouchableOpacity>
+            <View className="flex-1">
+              <Text className="text-lg font-bold text-gray-900">Your Cart</Text>
+              <Text className="text-xs text-gray-500" numberOfLines={1}>
+                {isPaperList ? '1 Paper List' : `${items.length} Items`} • from Sri Lakshmi Kirana
+              </Text>
+            </View>
           </View>
+          {/* CHANGE STORE BUTTON IN HEADER */}
+          <TouchableOpacity
+            onPress={() => router.push('/select-store')}
+            className="bg-gray-100 px-3 py-1.5 rounded-full flex-row items-center border border-gray-200 shrink-0"
+          >
+            <RefreshCw size={12} color="#4B5563" className="mr-1" />
+            <Text className="text-xs font-bold text-gray-700">Change Store</Text>
+          </TouchableOpacity>
         </View>
 
         {items.length === 0 ? (
@@ -98,56 +116,74 @@ export default function CartScreen() {
                 </View>
               </View>
 
-              {/* 2. ITEM LIST */}
-              <View className="bg-white px-4 py-2 mb-4 border-y border-gray-100">
-                {items.map((item) => (
-                  <View key={item.id} className="flex-row items-center py-4 border-b border-gray-50 last:border-0">
-                    {/* Image */}
-                    <View className="border border-gray-100 rounded-lg p-1 mr-3">
-                      <Image 
-                        source={{ uri: item.image }} 
-                        className="w-12 h-12" 
-                        resizeMode="contain"
-                      />
-                    </View>
-
-                    {/* Info */}
-                    <View className="flex-1">
-                      <Text className="text-sm font-medium text-gray-900 line-clamp-2">{item.name}</Text>
-                      <Text className="text-xs text-gray-500 mt-0.5">{item.weight}</Text>
-                      <Text className="text-sm font-bold text-gray-900 mt-1">₹{item.price * item.qty}</Text>
-                    </View>
-
-                    {/* Counter */}
-                    <View className="flex-row items-center bg-emerald-600 rounded-lg h-8">
-                      <TouchableOpacity 
-                        onPress={() => updateQty(item.id, -1)}
-                        className="w-8 items-center justify-center"
-                      >
-                        {item.qty === 1 ? <Trash2 size={14} color="white" /> : <Minus size={14} color="white" />}
-                      </TouchableOpacity>
-                      <Text className="text-white font-bold text-xs w-4 text-center">{item.qty}</Text>
-                      <TouchableOpacity 
-                        onPress={() => updateQty(item.id, 1)}
-                        className="w-8 items-center justify-center"
-                      >
-                        <Plus size={14} color="white" />
-                      </TouchableOpacity>
-                    </View>
+              {/* 2. ITEM LIST OR PAPER LIST UI */}
+              {isPaperList ? (
+                <View className="bg-white px-4 py-8 mb-4 border-y border-gray-100 items-center justify-center">
+                  <View className="bg-emerald-50 p-6 rounded-full mb-4 border-2 border-emerald-100 border-dashed">
+                    <FileText size={48} color="#059669" />
                   </View>
-                ))}
+                  <Text className="text-lg font-bold text-gray-900 mb-1">Paper List Uploaded</Text>
+                  <Text className="text-center text-sm text-gray-500 mb-4 px-4">
+                    Waiting for the shopkeeper to verify your list and update the exact prices.
+                  </Text>
+                  <View className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 flex-row items-center w-full">
+                    <Clock size={16} color="#D97706" className="mr-3" />
+                    <Text className="text-xs text-yellow-800 font-medium flex-1">
+                      You can place the order now. The final amount will be collected upon pickup.
+                    </Text>
+                  </View>
+                </View>
+              ) : (
+                <View className="bg-white px-4 py-2 mb-4 border-y border-gray-100">
+                  {items.map((item) => (
+                    <View key={item.id} className="flex-row items-center py-4 border-b border-gray-50 last:border-0">
+                      {/* Image */}
+                      <View className="border border-gray-100 rounded-lg p-1 mr-3">
+                        <Image 
+                          source={{ uri: item.image }} 
+                          className="w-12 h-12" 
+                          resizeMode="contain"
+                        />
+                      </View>
+
+                      {/* Info */}
+                      <View className="flex-1">
+                        <Text className="text-sm font-medium text-gray-900 line-clamp-2">{item.name}</Text>
+                        <Text className="text-xs text-gray-500 mt-0.5">{item.weight}</Text>
+                        <Text className="text-sm font-bold text-gray-900 mt-1">₹{item.price * item.qty}</Text>
+                      </View>
+
+                      {/* Counter */}
+                      <View className="flex-row items-center bg-emerald-600 rounded-lg h-8">
+                        <TouchableOpacity 
+                          onPress={() => updateQty(item.id, -1)}
+                          className="w-8 items-center justify-center"
+                        >
+                          {item.qty === 1 ? <Trash2 size={14} color="white" /> : <Minus size={14} color="white" />}
+                        </TouchableOpacity>
+                        <Text className="text-white font-bold text-xs w-4 text-center">{item.qty}</Text>
+                        <TouchableOpacity 
+                          onPress={() => updateQty(item.id, 1)}
+                          className="w-8 items-center justify-center"
+                        >
+                          <Plus size={14} color="white" />
+                        </TouchableOpacity>
+                      </View>
+                    </View>
+                  ))}
+                </View>
+              )}
 
                 {/* Instructions Input */}
                 <View className="py-4">
                   <Text className="text-xs font-bold text-gray-500 mb-2 ml-1">Add Note for Shopkeeper</Text>
-                  <TextInput 
+                  <TextInput
                     placeholder='"Pack in a box", "I am coming by bike"...'
                     className="bg-gray-50 border border-gray-200 rounded-lg px-3 py-2 text-sm text-gray-900"
                     value={instructions}
                     onChangeText={setInstructions}
                   />
                 </View>
-              </View>
 
               {/* 3. BILL DETAILS */}
               <View className="bg-white p-4 mb-32 border-y border-gray-100">
@@ -155,7 +191,7 @@ export default function CartScreen() {
                 
                 <View className="flex-row justify-between mb-2">
                   <Text className="text-gray-500 text-sm">Item Total</Text>
-                  <Text className="text-gray-900 text-sm">₹{itemTotal}</Text>
+                  <Text className="text-gray-900 text-sm">{isPaperList ? 'Pending' : `₹${itemTotal}`}</Text>
                 </View>
                 
                 <View className="flex-row justify-between mb-2">
@@ -172,7 +208,7 @@ export default function CartScreen() {
 
                 <View className="flex-row justify-between items-center">
                   <Text className="text-lg font-bold text-gray-900">To Pay</Text>
-                  <Text className="text-xl font-black text-gray-900">₹{grandTotal}</Text>
+                  <Text className="text-xl font-black text-gray-900">{isPaperList ? 'Pending' : `₹${grandTotal}`}</Text>
                 </View>
               </View>
 
@@ -190,7 +226,9 @@ export default function CartScreen() {
                   className="flex-1 bg-emerald-600 rounded-xl py-3.5 flex-row items-center justify-center shadow-lg shadow-emerald-200 active:scale-95 transition-transform"
                 >
                   <Text className="text-white font-bold text-lg mr-2">Place Order</Text>
-                  <Text className="text-emerald-100 font-bold text-sm bg-emerald-700 px-2 py-0.5 rounded">₹{grandTotal}</Text>
+                  {!isPaperList && (
+                    <Text className="text-emerald-100 font-bold text-sm bg-emerald-700 px-2 py-0.5 rounded">₹{grandTotal}</Text>
+                  )}
                 </TouchableOpacity>
               </View>
             </View>

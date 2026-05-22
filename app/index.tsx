@@ -1,6 +1,6 @@
 import BottomNav from '@/src/components/BottomNav';
 import { useRouter } from 'expo-router';
-import { ArrowRight, MapPin, Search } from 'lucide-react-native';
+import { ArrowRight, ChevronRight, Clock, MapPin, Search } from 'lucide-react-native';
 import React from 'react';
 import {
   ScrollView,
@@ -114,6 +114,26 @@ export default function HomeScreen() {
           {/* INDEX 2: MAIN CONTENT */}
           <View className="px-4 pb-24 pt-2">
             
+            {/* NEW: ACTIVE ORDERS SECTION */}
+            <TouchableOpacity 
+              activeOpacity={0.9}
+              className="bg-yellow-50 border border-yellow-200 rounded-2xl p-4 mb-6 shadow-sm flex-row items-center"
+              // For demonstration purposes, this could link to an order tracking screen
+            >
+              <View className="bg-white p-3 rounded-full mr-3 shadow-sm border border-yellow-100">
+                <Clock size={20} color="#D97706" />
+              </View>
+              <View className="flex-1">
+                <View className="flex-row items-center mb-0.5">
+                  <View className="w-2 h-2 rounded-full bg-yellow-500 mr-1.5 animate-pulse" />
+                  <Text className="text-[10px] font-bold text-yellow-800 uppercase tracking-wider">Active Order #124</Text>
+                </View>
+                <Text className="text-sm font-bold text-gray-900">Waiting for Price Update</Text>
+                <Text className="text-xs text-gray-600 mt-0.5">Shopkeeper is verifying your paper list</Text>
+              </View>
+              <ChevronRight size={20} color="#9CA3AF" />
+            </TouchableOpacity>
+
             {/* CAROUSEL (Discounts) */}
             <View className="mb-8">
               <Text className="text-lg font-bold text-gray-900 mb-3">Discounts Today</Text>
@@ -151,7 +171,13 @@ export default function HomeScreen() {
                     activeOpacity={0.8}
                     // DYNAMIC STYLING based on category color
                     className={`w-[48%] h-40 rounded-3xl p-4 justify-between border ${cat.bg} ${cat.border} relative overflow-hidden`}
-                    onPress={() => router.push('/create-list')}
+                    onPress={() => {
+                      if (cat.name === 'Groceries') {
+                        router.push('/grocery-shop-selection');
+                      } else {
+                        router.push('/create-list');
+                      }
+                    }}
                   >
                     {/* Top Content */}
                     <View>

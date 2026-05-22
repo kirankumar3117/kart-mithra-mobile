@@ -1,4 +1,4 @@
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import {
     ArrowLeft,
     ArrowRight,
@@ -72,7 +72,9 @@ const CATEGORIES = ['All', 'Staples', 'Oil & Ghee', 'Spices', 'Cleaning', 'Perso
 
 export default function CreateListScreen() {
   const router = useRouter();
-  const [activeCategory, setActiveCategory] = useState('All');
+  const params = useLocalSearchParams();
+  const defaultCategory = (params.category as string) || 'All';
+  const [activeCategory, setActiveCategory] = useState(defaultCategory);
   const [searchQuery, setSearchQuery] = useState('');
   const [cart, setCart] = useState<Record<string, number>>({});
 
@@ -254,7 +256,7 @@ export default function CreateListScreen() {
           <View className="absolute bottom-0 left-0 right-0 p-4 bg-transparent">
              <TouchableOpacity 
                activeOpacity={0.9}
-               onPress={() => router.push('/select-store')}
+               onPress={() => router.push({ pathname: '/cart', params: { mode: 'manual' } })}
                className="bg-emerald-600 rounded-2xl p-4 flex-row items-center justify-between shadow-xl shadow-emerald-900/20"
              >
                 <View className="flex-1">
